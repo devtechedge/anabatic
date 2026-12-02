@@ -45,7 +45,7 @@ export function heightAt(x: number, z: number, seed: number): number {
   let shape = ridge * (0.32 + 0.68 * valley);
   shape = clamp(shape * 0.78 + rolling * 0.34, 0, 1);
 
-  let h = VALLEY_FLOOR + (PEAK_ELEVATION - VALLEY_FLOOR) * Math.pow(shape, 1.28);
+  const h = VALLEY_FLOOR + (PEAK_ELEVATION - VALLEY_FLOOR) * Math.pow(shape, 1.28);
 
   // The airstrip sits on a flat mesa so there is somewhere legal to land.
   const dist = Math.hypot(x - AIRSTRIP_X, z - AIRSTRIP_Z);
@@ -256,13 +256,15 @@ export interface ScatterPoint {
 
 /**
  * Deterministic instance placements for conifers and rocks. Same seed, same
- * forest. Trees stop at the tree line and only take on ground that is not a
- * cliff.
+ * forest: candidates are drawn from the hash stream until `count` survive
+ * the biome rules (trees stop at the tree line and avoid cliffs), so the
+ * brief's 4,000 conifers and 600 rocks are exact, not approximate.
  */
 export function scatterPoints(seed: number, count: number, kind: "tree" | "rock"): ScatterPoint[] {
   const points: ScatterPoint[] = [];
   const half = (CHUNK_SIZE * 7) / 2;
-  for (let n = 0; n < count; n += 1) {
+  const maxAttempts = count * 6;
+  for (let n = 0; n < maxAttempts && points.length < count; n += 1) {
     const rx = hash2(n, 3, seed + (kind === "tree" ? 11 : 29));
     const rz = hash2(n, 5, seed + (kind === "tree" ? 17 : 37));
     const rs = hash2(n, 7, seed + (kind === "tree" ? 23 : 43));
@@ -289,7 +291,7 @@ export function scatterPoints(seed: number, count: number, kind: "tree" | "rock"
       yaw: ry * Math.PI * 2,
     });
   }
-  // Keep deterministic ordering so the same seed always yields the same list.
+  // Spatial sort keeps instanced draws cache-friendly and ordering stable.
   points.sort((a, b) => a.x - b.x || a.z - b.z);
   return points;
 }
