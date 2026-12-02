@@ -1,5 +1,8 @@
 # ANABATIC
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-anabatic.vercel.app-FF7A2F)](https://anabatic.vercel.app)
+
+
 Golden-hour alpine soaring in the browser. Fly a 15-metre sailplane over a fully procedural 6 km mountain range, hunt seeded thermals, ridge-soar the windward cliffs, thread three waypoint gates, and land on a high mountain airstrip. There is no engine: altitude is earned.
 
 Everything is generated in code. No external assets, no runtime network calls, no server data. One integer seed drives terrain, trees, rocks, thermals and gates, so every world is reproducible.
