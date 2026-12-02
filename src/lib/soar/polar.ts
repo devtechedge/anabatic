@@ -49,14 +49,15 @@ export function polarDragN(vMs: number, massKg: number, gravity: number, loadFac
 }
 
 /**
- * Control authority from 1 (clean) to 0.15 (deep stall), falling linearly
- * between the briefed 14 deg buffet and 18 deg spin entry.
+ * Control authority from 1 (clean) to 0.15 (deep mush), falling linearly
+ * past the briefed 18 deg spin entry. The 14 deg buffet is feedback, not an
+ * authority cut: the wing must still be able to reach the spin threshold
+ * when flown uncoordinated, as BRIEF.md section 5 requires.
  */
 export function controlAuthority(alphaRad: number): number {
-  const over = Math.abs(alphaRad) - AIRFRAME.alphaStallRad;
+  const over = Math.abs(alphaRad) - AIRFRAME.alphaSpinRad;
   if (over <= 0) return 1;
-  const spinBand = AIRFRAME.alphaSpinRad - AIRFRAME.alphaStallRad;
-  return clamp(1 - over / spinBand, 0.15, 1);
+  return clamp(1 - over / ((6 * Math.PI) / 180), 0.15, 1);
 }
 
 /** 0 when clean, 1 when the angle of attack is at or past the spin threshold. */
