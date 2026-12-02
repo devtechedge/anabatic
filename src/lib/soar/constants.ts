@@ -116,6 +116,10 @@ export const SPAWN = {
   y: AIRSTRIP_ELEVATION + 320,
 } as const;
 
+// The seed the app boots with. One integer drives terrain, scatter,
+// thermals and gates (BRIEF.md section 5); "New seed" rolls a fresh one.
+export const DEFAULT_SEED = 60417;
+
 // Flight model gains. pitchChase is the lift-response coefficient in 1/m:
 // the rate at which the flight path follows the nose goes as
 // pitchChase * alpha * airspeed. It is calibrated so a full-rate
