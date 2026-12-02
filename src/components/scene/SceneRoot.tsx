@@ -6,12 +6,14 @@ import * as THREE from "three";
 import { sunColor, sunDirection, sunIntensity } from "@/lib/soar/sun";
 import { useSimStore } from "@/store";
 import CameraRig from "./CameraRig";
+import GateRing from "./GateRing";
 import Cumulus from "./Cumulus";
 import Sailplane from "./Sailplane";
 import Scatter from "./Scatter";
 import SimLoop from "./SimLoop";
 import SkyDome from "./SkyDome";
 import Terrain from "./Terrain";
+import ThermalOverlay from "./ThermalOverlay";
 import VarioAudio from "./VarioAudio";
 
 /** Light sits far away; only its direction matters for a directional key. */
@@ -35,6 +37,8 @@ export default function SceneRoot() {
       <Terrain />
       <Scatter />
       <Cumulus />
+      <GateRing />
+      <ThermalOverlay />
       <Sailplane />
       <SimLoop />
       <CameraRig />

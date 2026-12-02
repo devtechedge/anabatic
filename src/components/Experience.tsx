@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { SPAWN } from "@/lib/soar/constants";
 import KeyboardInput from "./flight/KeyboardInput";
 import Hud from "./hud/Hud";
+import ScoreCard from "./hud/ScoreCard";
 import LoadingOverlay from "./LoadingOverlay";
 import SceneRoot from "./scene/SceneRoot";
 import "./experience.css";
@@ -109,6 +110,7 @@ export default function Experience() {
       <div className="experience__grade" aria-hidden="true" />
       <KeyboardInput />
       <Hud />
+      <ScoreCard />
       <LoadingOverlay />
     </div>
   );
