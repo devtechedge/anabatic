@@ -5,8 +5,11 @@ import { Component, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { SPAWN } from "@/lib/soar/constants";
 import KeyboardInput from "./flight/KeyboardInput";
+import TouchControls from "./flight/TouchControls";
 import Hud from "./hud/Hud";
+import ControlsPanel from "./hud/ControlsPanel";
 import ScoreCard from "./hud/ScoreCard";
+import SelectionPanel from "./hud/SelectionPanel";
 import LoadingOverlay from "./LoadingOverlay";
 import SceneRoot from "./scene/SceneRoot";
 import "./experience.css";
@@ -111,6 +114,9 @@ export default function Experience() {
       <KeyboardInput />
       <Hud />
       <ScoreCard />
+      <ControlsPanel />
+      <SelectionPanel />
+      <TouchControls />
       <LoadingOverlay />
     </div>
   );
