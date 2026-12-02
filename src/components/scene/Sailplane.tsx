@@ -77,7 +77,14 @@ export default function Sailplane() {
   });
 
   return (
-    <group ref={groupRef} visible={!hidden}>
+    <group
+      ref={groupRef}
+      visible={!hidden}
+      onClick={(event) => {
+        event.stopPropagation();
+        useSimStore.getState().setSelection("glider");
+      }}
+    >
       {/* Fuselage */}
       <mesh material={bodyMaterial} rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.34, 0.16, 8.2, 12]} />
