@@ -69,7 +69,7 @@ export default function Hud() {
         <Row label="AoA" value={`${fmt(aoaDeg, 1)}°`} />
         <Row label="Bank" value={`${fmt(bankDeg, 0)}°`} />
         <Row label="G" value={`${fmt(loadG, 2)}`} testId="load-factor" />
-        <Row label="Glide" value={glide === null ? "—" : `${fmt(glide, 1)}`} />
+        <Row label="Glide" value={glide === null ? "-" : `${fmt(glide, 1)}`} />
         <Row label="Airmass" value={`${fmt(airmassClimb, 1)} m/s`} />
       </div>
 

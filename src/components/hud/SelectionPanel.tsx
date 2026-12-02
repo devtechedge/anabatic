@@ -36,7 +36,7 @@ export default function SelectionPanel() {
   const airspeedKmh = (flight?.airspeedMs ?? 0) * 3.6;
   const sink = -(flight?.verticalSpeedMs ?? 0);
   const horizontal = Math.hypot(flight?.velocityAir.x ?? 0, flight?.velocityAir.z ?? 0);
-  const glide = sink > 0.05 ? Math.min(99, horizontal / sink).toFixed(1) : "—";
+  const glide = sink > 0.05 ? Math.min(99, horizontal / sink).toFixed(1) : "-";
 
   return (
     <div className="selection" data-testid="selection-glider">

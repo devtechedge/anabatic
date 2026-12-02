@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
+import { useSimStore } from "@/store";
 
 /**
  * Adaptive performance governor, BRIEF.md section 8. Rolling 60-frame
@@ -31,6 +32,7 @@ function dprSteps(baseDpr: number): number[] {
 export default function PerformanceGovernor() {
   const setDpr = useThree((state) => state.setDpr);
   const gl = useThree((state) => state.gl);
+  const setPerfStats = useSimStore((state) => state.setPerfStats);
   const scene = useThree((state) => state.scene);
 
   const frameTimes = useRef<number[]>([]);
@@ -38,6 +40,9 @@ export default function PerformanceGovernor() {
   const belowSinceRef = useRef<number | null>(null);
   const aboveSinceRef = useRef<number | null>(null);
   const levelsRef = useRef<Level[] | null>(null);
+  const shadowSizeRef = useRef(2048);
+  const lastPublishRef = useRef(0);
+  const forcedRef = useRef(false);
 
   const baseDpr = typeof window !== "undefined" && window.innerWidth < 768 ? 1.25 : 1.75;
 
@@ -59,6 +64,7 @@ export default function PerformanceGovernor() {
     const cfg = levels[clamped];
     if (!cfg) return;
     setDpr(cfg.dpr);
+    shadowSizeRef.current = cfg.shadowMapSize;
     gl.shadowMap.enabled = cfg.shadowMapSize > 0;
     scene.traverse((object) => {
       if (object instanceof THREE.DirectionalLight) {
@@ -88,6 +94,30 @@ export default function PerformanceGovernor() {
     const fps = 1 / Math.max(avg, 1e-4);
     const now = _state.clock.elapsedTime;
     const levels = ensureLevels();
+
+    // QA dev flag (BRIEF.md section 14): ?gov=force steps straight to the
+    // bottom of the ladder once, so stepping down is observable.
+    if (!forcedRef.current && typeof window !== "undefined" && window.location.search.includes("gov=force")) {
+      forcedRef.current = true;
+      applyLevel(levels.length - 1);
+    }
+
+    // Publish live renderer stats ~2 Hz for honest performance readouts.
+    if (now - lastPublishRef.current >= 0.5) {
+      lastPublishRef.current = now;
+      const render = gl.info.render;
+      const stats = {
+        fps: Math.round(fps),
+        drawCalls: render.calls,
+        triangles: render.triangles,
+        dpr: Math.round(gl.getPixelRatio() * 100) / 100,
+        shadowMapSize: shadowSizeRef.current,
+        governorLevel: levelRef.current,
+      };
+      setPerfStats(stats);
+      // QA hook (no decorative UI): exposed readout for honest perf checks.
+      (window as unknown as { __perf?: typeof stats }).__perf = stats;
+    }
 
     if (fps < DEGRADE_FPS) {
       aboveSinceRef.current = null;

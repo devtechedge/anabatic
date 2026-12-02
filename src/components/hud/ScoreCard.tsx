@@ -37,7 +37,7 @@ export default function ScoreCard() {
         </div>
         <div className="hud__row">
           <span className="hud__row-label">Lowest gate</span>
-          <span className="hud__row-value">{lowestGate === null ? "—" : `${lowestGate} m`}</span>
+          <span className="hud__row-value">{lowestGate === null ? "-" : `${lowestGate} m`}</span>
         </div>
         {touchdown && (
           <>

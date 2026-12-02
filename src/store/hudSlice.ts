@@ -8,6 +8,15 @@ export type CameraMode = "chase" | "cockpit" | "wing" | "free";
 /** Live spec pin: clicking the glider or the airstrip, Esc closes. */
 export type SelectionKind = "glider" | "airstrip" | null;
 
+export interface PerfStats {
+  fps: number;
+  drawCalls: number;
+  triangles: number;
+  dpr: number;
+  shadowMapSize: number;
+  governorLevel: number;
+}
+
 const CAMERA_ORDER: readonly CameraMode[] = ["chase", "cockpit", "wing", "free"];
 
 /**
@@ -23,12 +32,15 @@ export interface HudSlice {
   selection: SelectionKind;
   /** Terrain chunks meshed so far, 0..CHUNK_PROGRESS_TOTAL. */
   chunksReady: number;
+  /** Live renderer stats published by the performance governor. */
+  perfStats: PerfStats;
   cycleCamera: () => void;
   toggleHud: () => void;
   toggleVarioMuted: () => void;
   toggleThermalOverlay: () => void;
   setSelection: (selection: SelectionKind) => void;
   setChunksReady: (count: number) => void;
+  setPerfStats: (stats: PerfStats) => void;
 }
 
 export const createHudSlice: StateCreator<SimState, [], [], HudSlice> = (set) => ({
@@ -38,6 +50,7 @@ export const createHudSlice: StateCreator<SimState, [], [], HudSlice> = (set) =>
   thermalOverlay: false,
   selection: null,
   chunksReady: 0,
+  perfStats: { fps: 0, drawCalls: 0, triangles: 0, dpr: 1, shadowMapSize: 2048, governorLevel: 0 },
   cycleCamera: () =>
     set((state) => {
       const index = CAMERA_ORDER.indexOf(state.cameraMode);
@@ -50,4 +63,5 @@ export const createHudSlice: StateCreator<SimState, [], [], HudSlice> = (set) =>
   setSelection: (selection) => set({ selection }),
   setChunksReady: (count) =>
     set({ chunksReady: Math.min(Math.max(Math.trunc(count), 0), CHUNK_PROGRESS_TOTAL) }),
+  setPerfStats: (stats) => set({ perfStats: stats }),
 });
