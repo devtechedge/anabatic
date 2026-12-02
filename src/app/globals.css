@@ -1,0 +1,44 @@
+:root {
+  /* BRIEF.md section 2 palette. */
+  --zenith: #17395e;
+  --horizon: #f2a65a;
+  --granite: #6c6577;
+  --rock-shadow: #4a4657;
+  --snow: #f4f1f6;
+  --conifer: #2e4a3a;
+  --meadow: #87925a;
+  --signal: #ff7a2f;
+  --key-light: #ffc98a;
+  --fill-light: #7fa8d9;
+  --fog: #f4c69b;
+  --panel: rgba(10, 16, 24, 0.72);
+  --text: #e9eff5;
+  --font-ui: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--zenith);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+#__next,
+main {
+  height: 100%;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+}
