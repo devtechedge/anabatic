@@ -130,7 +130,11 @@ export const GAINS = {
   weathervane: 10,
   // Extra auto-coordination yaw authority when stability assist is on.
   assistYaw: 1.2,
-  // Assist holds angle of attack below this before it starts easing the
-  // elevator back, keeping the wing under the 14 deg buffet.
-  assistMaxAlphaRad: (13 * Math.PI) / 180,
+  // Assist multiplies weathercock stability, which is what measurably
+  // tightens sideslip in a turn and keeps the nose off the stall break.
+  assistStability: 2.5,
+  // Assist starts easing the elevator back at this angle of attack and is
+  // fully neutral by +2 deg, which holds the wing under the 14 deg buffet
+  // even during a sustained full pull at low speed.
+  assistMaxAlphaRad: (12 * Math.PI) / 180,
 } as const;
