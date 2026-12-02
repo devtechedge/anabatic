@@ -207,3 +207,128 @@
     display: none;
   }
 }
+
+/* Controls panel: sliders + toggles, dark glass, interactive. */
+.controls {
+  position: absolute;
+  z-index: 4;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 16, 24, 0.72);
+  border: 1px solid rgba(255, 122, 47, 0.25);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+}
+
+.controls__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.controls__row--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #e9eff5;
+  opacity: 0.85;
+}
+
+.controls__label b {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: #ff7a2f;
+}
+
+.controls__seed {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  opacity: 0.6;
+}
+
+.controls input[type="range"] {
+  width: 100%;
+  accent-color: #ff7a2f;
+  min-height: 24px;
+}
+
+.controls input[type="checkbox"] {
+  accent-color: #ff7a2f;
+  width: 18px;
+  height: 18px;
+}
+
+.controls__button {
+  padding: 6px 14px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 122, 47, 0.5);
+  background: rgba(255, 122, 47, 0.12);
+  color: #e9eff5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.controls__button:hover,
+.controls__button:focus-visible {
+  background: rgba(255, 122, 47, 0.28);
+  outline: none;
+}
+
+/* Selection pin panel. */
+.selection {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 16, 24, 0.85);
+  border: 1px solid rgba(255, 122, 47, 0.45);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 210px;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+}
+
+.selection header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.selection__title {
+  font-weight: 600;
+  color: #ff7a2f;
+  letter-spacing: 0.04em;
+}
+
+.selection__close {
+  border: none;
+  background: transparent;
+  color: #e9eff5;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 767px) {
+  .controls {
+    bottom: 96px;
+  }
+}
