@@ -16,6 +16,7 @@ import {
   type ChunkMesh,
 } from "@/lib/soar/terrain";
 import { useSimStore } from "@/store";
+import { CLOUD_SHADOW_COUNT, cloudShadowUniform } from "./cloudShadow";
 
 /** Milliseconds of build work per frame while the range is loading. */
 const BUILD_BUDGET_MS = 12;
@@ -109,15 +110,51 @@ export default function Terrain() {
   const worldRef = useRef({ seed: -1, version: -1 });
   const camera = useThree((state) => state.camera);
 
-  const material = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.95,
-        metalness: 0,
-      }),
-    [],
-  );
+  const material = useMemo(() => {
+    const standard = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0,
+    });
+    // Cloud shadows (BRIEF.md section 4): darken the ground beneath each
+    // cumulus puff. Geometry is world-space, so the vertex position is the
+    // world position directly.
+    standard.onBeforeCompile = (shader) => {
+      shader.uniforms.uClouds = cloudShadowUniform;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nvarying vec3 vAnabaticWorld;",
+        )
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvAnabaticWorld = position;",
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+uniform vec4 uClouds[${CLOUD_SHADOW_COUNT}];
+varying vec3 vAnabaticWorld;`,
+        )
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+{
+  float cloudShade = 1.0;
+  for (int i = 0; i < ${CLOUD_SHADOW_COUNT}; i++) {
+    vec4 cloud = uClouds[i];
+    float distanceToCloud = length(vAnabaticWorld.xz - cloud.xy);
+    float blob = 1.0 - smoothstep(cloud.z * 0.4, cloud.z, distanceToCloud);
+    cloudShade = min(cloudShade, 1.0 - blob * cloud.w * 0.5);
+  }
+  diffuseColor.rgb *= cloudShade;
+}`,
+        );
+    };
+    standard.customProgramCacheKey = () => "anabatic-terrain-cloud-shadows";
+    return standard;
+  }, []);
 
   useEffect(
     () => () => {
