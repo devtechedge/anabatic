@@ -23,15 +23,12 @@ export interface HudSlice {
   selection: SelectionKind;
   /** Terrain chunks meshed so far, 0..CHUNK_PROGRESS_TOTAL. */
   chunksReady: number;
-  /** True when WebGL2 is missing, so the poster panel takes over. */
-  webglMissing: boolean;
   cycleCamera: () => void;
   toggleHud: () => void;
   toggleVarioMuted: () => void;
   toggleThermalOverlay: () => void;
   setSelection: (selection: SelectionKind) => void;
   setChunksReady: (count: number) => void;
-  setWebglMissing: (missing: boolean) => void;
 }
 
 export const createHudSlice: StateCreator<SimState, [], [], HudSlice> = (set) => ({
@@ -41,7 +38,6 @@ export const createHudSlice: StateCreator<SimState, [], [], HudSlice> = (set) =>
   thermalOverlay: false,
   selection: null,
   chunksReady: 0,
-  webglMissing: false,
   cycleCamera: () =>
     set((state) => {
       const index = CAMERA_ORDER.indexOf(state.cameraMode);
@@ -54,5 +50,4 @@ export const createHudSlice: StateCreator<SimState, [], [], HudSlice> = (set) =>
   setSelection: (selection) => set({ selection }),
   setChunksReady: (count) =>
     set({ chunksReady: Math.min(Math.max(Math.trunc(count), 0), CHUNK_PROGRESS_TOTAL) }),
-  setWebglMissing: (webglMissing) => set({ webglMissing }),
 });
