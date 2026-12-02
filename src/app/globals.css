@@ -42,3 +42,33 @@ canvas {
   display: block;
   touch-action: none;
 }
+
+/* Shown by page.tsx while the Experience chunk loads, so it must be in the
+   globally bundled stylesheet rather than experience.css. */
+.boot-fallback {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: linear-gradient(180deg, #17395e 0%, #4a4657 62%, #f2a65a 100%);
+}
+
+.boot-fallback__title {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+  color: #e9eff5;
+}
+
+.boot-fallback__hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: #f4c69b;
+}
