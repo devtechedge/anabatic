@@ -21,11 +21,13 @@ import {
   rotateAxisAngle,
   type Quat,
   v3,
+  vAdd,
   vCross,
   vDot,
   vLength,
   vNormalize,
   vScale,
+  vSub,
   type Vec3,
 } from "./quat";
 import { heightAt } from "./terrain";
@@ -54,9 +56,11 @@ export interface FlightEnv {
 }
 
 export interface FlightState {
-  position: Vec3;
-  /** Airmass-relative velocity: this is what the wing feels. */
+  /** Ground-referenced velocity: position integrates this directly. */
+  velocity: Vec3;
+  /** Derived: velocity through the air the wing actually feels. */
   velocityAir: Vec3;
+  position: Vec3;
   orientation: Quat;
   // Derived each step, safe to display directly.
   airspeedMs: number;
@@ -86,67 +90,6 @@ function bearingOf(dx: number, dz: number): number {
   return Math.atan2(dx, -dz);
 }
 
-/** Computes all display fields for a given physical state. */
-function derive(
-  airmass: Vec3,
-  position: Vec3,
-  velocityAir: Vec3,
-  orientation: Quat,
-  spinning: boolean,
-  spinDir: number,
-  contact: boolean,
-  contactSinkMs: number,
-  onGround: boolean,
-  loadFactor?: number,
-): FlightState {
-  const airspeedMs = vLength(velocityAir);
-  const axes = qAxes(orientation);
-  const vBody = qInvRotate(orientation, velocityAir);
-  const aoaRad = airspeedMs > 1 ? clamp(Math.atan2(-vBody.y, -vBody.z), -1.4, 1.4) : 0;
-  const sideslipRad = airspeedMs > 1 ? Math.atan2(vBody.x, -vBody.z) : 0;
-  const bankRad = Math.atan2(-axes.right.y, axes.up.y);
-  const load =
-    loadFactor ??
-    clamp(1 / Math.cos(clamp(bankRad, -1.553, 1.553)), -LOAD_CLAMP, LOAD_CLAMP);
-  const over = Math.abs(aoaRad) - AIRFRAME.alphaStallRad;
-  const stallSeverity =
-    over <= 0 ? 0 : clamp(over / (AIRFRAME.alphaSpinRad - AIRFRAME.alphaStallRad), 0, 1);
-  return {
-    position,
-    velocityAir,
-    orientation,
-    airspeedMs,
-    aoaRad,
-    sideslipRad,
-    bankRad,
-    loadFactor: load,
-    stallSeverity,
-    spinning,
-    spinDir,
-    authority: 1,
-    verticalSpeedMs: velocityAir.y + airmass.y,
-    liftMs: airmass.y,
-    airmass,
-    contact,
-    contactSinkMs,
-    onGround,
-  };
-}
-
-/**
- * Spawn on the best-glide leg east of the strip, facing the range by
- * default or an explicit bearing.
- */
-export function createInitialFlight(headingRad?: number): FlightState {
-  const position = v3(SPAWN.x, SPAWN.y, SPAWN.z);
-  const bearing = headingRad ?? bearingOf(-SPAWN.x, -SPAWN.z);
-  const orientation = qFromAxisAngle(v3(0, 1, 0), -bearing);
-  const dir = v3(Math.sin(bearing), 0, -Math.cos(bearing));
-  const speed = Math.sqrt(52 * 52 + 250) / 3.6; // best glide, ~15.1 m/s
-  const velocityAir = vScale(dir, speed);
-  return derive(v3(0, 0, 0), position, velocityAir, orientation, false, 0, false, 0, false);
-}
-
 function stallSeverityOf(aoa: number): number {
   const over = Math.abs(aoa) - AIRFRAME.alphaStallRad;
   if (over <= 0) return 0;
@@ -160,11 +103,80 @@ function controlAuthorityOf(aoa: number): number {
 }
 
 /**
- * One fixed step of the 6-DOF model (BRIEF.md section 5), entirely in the
- * airmass frame: gravity and polar drag change speed, lift turns the
- * velocity vector toward the commanded attitude at a rate proportional to
- * angle of attack, and banked lift swings the path around the vertical.
- * Ground position adds the airmass back, so thermals carry the glider.
+ * Computes every derived display field from a physical state. Exported so
+ * tests can fabricate exact attitudes, speeds and positions without
+ * replaying the whole timeline.
+ */
+export function deriveFlightState(
+  airmass: Vec3,
+  position: Vec3,
+  velocity: Vec3,
+  orientation: Quat,
+  flags?: {
+    spinning?: boolean;
+    spinDir?: number;
+    contact?: boolean;
+    contactSinkMs?: number;
+    onGround?: boolean;
+    loadFactor?: number;
+    authority?: number;
+  },
+): FlightState {
+  const velocityAir = vSub(velocity, airmass);
+  const airspeedMs = vLength(velocityAir);
+  const axes = qAxes(orientation);
+  const vBody = qInvRotate(orientation, velocityAir);
+  const aoaRad = airspeedMs > 1 ? clamp(Math.atan2(-vBody.y, -vBody.z), -1.4, 1.4) : 0;
+  const sideslipRad = airspeedMs > 1 ? Math.atan2(vBody.x, -vBody.z) : 0;
+  const bankRad = Math.atan2(-axes.right.y, axes.up.y);
+  const load =
+    flags?.loadFactor ??
+    clamp(1 / Math.cos(clamp(bankRad, -1.553, 1.553)), -LOAD_CLAMP, LOAD_CLAMP);
+  return {
+    velocity,
+    velocityAir,
+    position,
+    orientation,
+    airspeedMs,
+    aoaRad,
+    sideslipRad,
+    bankRad,
+    loadFactor: load,
+    stallSeverity: stallSeverityOf(aoaRad),
+    spinning: flags?.spinning ?? false,
+    spinDir: flags?.spinDir ?? 0,
+    authority: flags?.authority ?? 1,
+    verticalSpeedMs: velocity.y,
+    liftMs: airmass.y,
+    airmass,
+    contact: flags?.contact ?? false,
+    contactSinkMs: flags?.contactSinkMs ?? 0,
+    onGround: flags?.onGround ?? false,
+  };
+}
+
+/**
+ * Spawn on the best-glide leg east of the strip: the velocity is trimmed to
+ * the airmass at the spawn point, so hour one is already a steady glide.
+ */
+export function createInitialFlight(env: FlightEnv, headingRad?: number): FlightState {
+  const position = v3(SPAWN.x, SPAWN.y, SPAWN.z);
+  const airmass = airmassVector(position, env.windSurfaceMs, env.hourOfDay, env.seed, env.thermals, 0);
+  const bearing = headingRad ?? bearingOf(-SPAWN.x, -SPAWN.z);
+  const orientation = qFromAxisAngle(v3(0, 1, 0), -bearing);
+  const dir = v3(Math.sin(bearing), 0, -Math.cos(bearing));
+  const speed = Math.sqrt(52 * 52 + 250) / 3.6; // best glide, ~15.1 m/s
+  const velocityAir = vScale(dir, speed);
+  return deriveFlightState(airmass, position, vAdd(velocityAir, airmass), orientation);
+}
+
+/**
+ * One fixed step of the 6-DOF model (BRIEF.md section 5). The wing feels
+ * the airmass: gravity and polar drag change airspeed along the path, lift
+ * turns the velocity vector toward the commanded attitude at a rate
+ * proportional to angle of attack, and banked lift swings the path around
+ * the vertical. Position integrates ground velocity (air + airmass), so
+ * thermals carry the glider and gust edges buffet it.
  */
 export function stepFlight(
   state: FlightState,
@@ -186,13 +198,14 @@ export function stepFlight(
     return { ...state, contact: false, airmass };
   }
 
-  let speed = Math.max(vLength(state.velocityAir), 2);
-  let dir = vNormalize(state.velocityAir, qRotate(state.orientation, v3(0, 0, -1)));
+  let vAir = vSub(state.velocity, airmass);
+  let speed = Math.max(vLength(vAir), 2);
+  let dir = vNormalize(vAir, qRotate(state.orientation, v3(0, 0, -1)));
 
   let aoa = state.aoaRad;
   let beta = state.sideslipRad;
   if (speed > 3) {
-    const vBody = qInvRotate(state.orientation, state.velocityAir);
+    const vBody = qInvRotate(state.orientation, vAir);
     aoa = clamp(Math.atan2(-vBody.y, -vBody.z), -1.4, 1.4);
     beta = Math.atan2(vBody.x, -vBody.z);
   }
@@ -235,14 +248,11 @@ export function stepFlight(
     spinning = false;
     spinDir = 0;
   }
-  // Breaking the autorotation with opposite rudder clears the spin even
-  // while the wing is still stalled: the rotation is what latches it.
-  if (
-    spinning &&
-    slipMag > 1e-4 &&
-    Math.sign(beta) !== spinDir &&
-    slipMag < AIRFRAME.spinSlipRad * 2
-  ) {
+  // Slip hysteresis: the rotation is what latches the spin, so broken slip
+  // (below 60% of the entry threshold) releases it even while still stalled.
+  // The gap between entry (>= spinSlip) and exit (< 0.6 * spinSlip) stops
+  // the state from flickering on gust noise.
+  if (spinning && slipMag < AIRFRAME.spinSlipRad * 0.6) {
     spinning = false;
     spinDir = 0;
   }
@@ -252,20 +262,29 @@ export function stepFlight(
   let omegaY = -yawCmd * CONTROL_RATES.yaw;
   let omegaZ = -rollCmd * CONTROL_RATES.roll;
 
-  // Weathercock stability yaws the nose onto the relative wind.
-  const stability = GAINS.weathervane * Math.cos(clamp(bank, -1.2, 1.2));
+  // Weathercock stability yaws the nose onto the relative wind; assist
+  // multiplies it, which is what keeps turns coordinated near the buffet.
+  const stability =
+    GAINS.weathervane *
+    (env.assist ? GAINS.assistStability : 1) *
+    Math.cos(clamp(bank, -1.2, 1.2));
   omegaY += -stability * beta;
 
   if (spinning) {
     // Latched autorotation: yaw and roll into the spin, nose dropped so
-    // the descent holds the wing past the critical angle.
+    // the descent holds the wing past the critical angle. The roll is
+    // deliberately slower than full opposing aileron, so the pilot can
+    // still level the wings to break out.
     const spinYaw = AIRFRAME.spinGain * 0.6 * spinDir; // ~41 deg/s
     omegaY += -spinYaw;
-    omegaZ += -0.35 * spinDir;
+    omegaZ += -0.15 * spinDir;
     omegaX -= 0.9 * sevBase;
-    // Full opposite rudder gains the authority needed to break out.
+    // Full opposite rudder and aileron gain the authority to break out.
     if (Math.sign(yawCmd) === -spinDir && Math.abs(yawCmd) > 0.5) {
       omegaY += -yawCmd * CONTROL_RATES.yaw * 5;
+    }
+    if (Math.sign(rollCmd) === -spinDir && Math.abs(rollCmd) > 0.5) {
+      omegaZ += -rollCmd * CONTROL_RATES.roll * 0.6;
     }
   }
 
@@ -312,14 +331,15 @@ export function stepFlight(
   dir = rotateAxisAngle(dir, v3(0, -1, 0), bankTurn * dt);
   dir = vNormalize(dir, qRotate(orientation, v3(0, 0, -1)));
 
-  const velocityAir = vScale(dir, speed);
+  vAir = vScale(dir, speed);
+  const velocity = vAdd(vAir, airmass);
 
   // --- integrate ground position --------------------------------------
   const prev = state.position;
   const position = v3(
-    prev.x + (velocityAir.x + airmass.x) * dt,
-    prev.y + (velocityAir.y + airmass.y) * dt,
-    prev.z + (velocityAir.z + airmass.z) * dt,
+    prev.x + velocity.x * dt,
+    prev.y + velocity.y * dt,
+    prev.z + velocity.z * dt,
   );
 
   let contact = false;
@@ -328,25 +348,20 @@ export function stepFlight(
   const groundY = heightAt(position.x, position.z, env.seed);
   if (position.y <= groundY) {
     contact = true;
-    contactSinkMs = Math.max(0, -(velocityAir.y + airmass.y));
+    contactSinkMs = Math.max(0, -velocity.y);
     position.y = groundY;
     onGround = true;
   }
 
-  const next = derive(
-    airmass,
-    position,
-    velocityAir,
-    orientation,
+  return deriveFlightState(airmass, position, velocity, orientation, {
     spinning,
     spinDir,
     contact,
     contactSinkMs,
     onGround,
-    load,
-  );
-  next.authority = auth;
-  return next;
+    loadFactor: load,
+    authority: auth,
+  });
 }
 
 // --- fixed-timestep runner --------------------------------------------
@@ -360,9 +375,9 @@ export interface FlightRunner {
   accumulator: number;
 }
 
-export function createRunner(headingRad?: number): FlightRunner {
+export function createRunner(env: FlightEnv, headingRad?: number): FlightRunner {
   return {
-    state: createInitialFlight(headingRad),
+    state: createInitialFlight(env, headingRad),
     input: { ...NEUTRAL_CONTROLS },
     timeS: 0,
     accumulator: 0,
@@ -397,6 +412,10 @@ export function advanceRunner(
 }
 
 /** Restart helper: fresh state, same world. */
-export function resetRunner(runner: FlightRunner, headingRad?: number): FlightRunner {
-  return { ...runner, state: createInitialFlight(headingRad), timeS: 0, accumulator: 0 };
+export function resetRunner(
+  runner: FlightRunner,
+  env: FlightEnv,
+  headingRad?: number,
+): FlightRunner {
+  return { ...runner, state: createInitialFlight(env, headingRad), timeS: 0, accumulator: 0 };
 }
