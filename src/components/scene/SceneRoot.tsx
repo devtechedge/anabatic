@@ -5,6 +5,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { sunColor, sunDirection, sunIntensity } from "@/lib/soar/sun";
 import { useSimStore } from "@/store";
+import Airstrip from "./Airstrip";
 import CameraRig from "./CameraRig";
 import GateRing from "./GateRing";
 import Cumulus from "./Cumulus";
@@ -35,6 +36,7 @@ export default function SceneRoot() {
       <hemisphereLight args={["#7fa8d9", "#4a4657", 0.55]} />
       <SunLight />
       <Terrain />
+      <Airstrip />
       <Scatter />
       <Cumulus />
       <GateRing />
