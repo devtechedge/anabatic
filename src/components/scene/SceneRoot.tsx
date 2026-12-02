@@ -8,6 +8,7 @@ import { useSimStore } from "@/store";
 import Airstrip from "./Airstrip";
 import CameraRig from "./CameraRig";
 import GateRing from "./GateRing";
+import PerformanceGovernor from "./PerformanceGovernor";
 import Cumulus from "./Cumulus";
 import Sailplane from "./Sailplane";
 import Scatter from "./Scatter";
@@ -45,6 +46,7 @@ export default function SceneRoot() {
       <SimLoop />
       <CameraRig />
       <VarioAudio />
+      <PerformanceGovernor />
     </>
   );
 }
