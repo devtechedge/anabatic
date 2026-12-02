@@ -126,6 +126,56 @@
   border-color: rgba(255, 209, 102, 0.5);
 }
 
+/* Score card: centered dark-glass dialog, interactive. */
+.score {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(10, 16, 24, 0.85);
+  border: 1px solid rgba(255, 122, 47, 0.45);
+  border-radius: 10px;
+  padding: 18px 22px;
+  min-width: 240px;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+}
+
+.score__title {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: #ff7a2f;
+  letter-spacing: 0.04em;
+}
+
+.score__rows {
+  margin-bottom: 14px;
+}
+
+.score__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.score__button {
+  flex: 1;
+  padding: 8px 12px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 122, 47, 0.5);
+  background: rgba(255, 122, 47, 0.12);
+  color: #e9eff5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.score__button:hover,
+.score__button:focus-visible {
+  background: rgba(255, 122, 47, 0.28);
+  outline: none;
+}
+
 /* Below 768 px the HUD collapses to a bottom bar (BRIEF.md section 8). */
 @media (max-width: 767px) {
   .hud {
