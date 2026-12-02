@@ -38,3 +38,6 @@ AGENTS.md
 .idea/
 
 .next-server.log
+
+.vercel
+.env*
