@@ -92,12 +92,16 @@ export default function Experience() {
             camera={{ fov: 60, near: 1, far: 14000, position: CAMERA_POSITION }}
             onCreated={({ gl }) => {
               gl.toneMapping = THREE.ACESFilmicToneMapping;
+              // Gentle golden-hour lift: keeps the amber key from clipping
+              // while the CSS grade below adds the vignette.
+              gl.toneMappingExposure = 1.06;
             }}
           >
             <SceneRoot />
           </Canvas>
         </SceneBoundary>
       </div>
+      <div className="experience__grade" aria-hidden="true" />
       <LoadingOverlay />
     </div>
   );

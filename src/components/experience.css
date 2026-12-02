@@ -11,6 +11,18 @@
   background: linear-gradient(180deg, #17395e 0%, #4a4657 58%, #f2a65a 100%);
 }
 
+/* Golden-hour grade: cool zenith vignette plus a faint warm wash from
+   the sun side, sitting between the canvas and the HUD. */
+.experience__grade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 92% at 50% 42%, transparent 55%, rgba(23, 57, 94, 0.32) 100%),
+    linear-gradient(180deg, rgba(255, 201, 138, 0.06), transparent 32%);
+}
+
 /* Loading overlay: amber palette, real chunk counter (BRIEF.md section 9). */
 .loading {
   position: absolute;
