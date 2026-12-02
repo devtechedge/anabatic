@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# misc
+.DS_Store
+*.pem
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# local env
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# testing
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# generated agent file
+AGENTS.md
+
+# editors
+.vscode/
+.idea/
