@@ -51,7 +51,6 @@ export const AIRFRAME = {
   clAlpha: 5.5, // per radian
   alphaStallRad: (14 * Math.PI) / 180,
   alphaSpinRad: (18 * Math.PI) / 180,
-  sideDamping: 1.4,
   spinSlipRad: (6 * Math.PI) / 180,
   spinGain: 1.2,
 } as const;
@@ -107,4 +106,31 @@ export const COURSE = {
   gateCount: 3,
   touchdownSinkMs: 2.5,
   touchdownRadiusM: 60,
+} as const;
+
+// Run start: airborne on the best-glide leg east of the strip, so "R
+// restarts" always returns to the same honest no-engine start.
+export const SPAWN = {
+  x: AIRSTRIP_X + 620,
+  z: AIRSTRIP_Z + 260,
+  y: AIRSTRIP_ELEVATION + 320,
+} as const;
+
+// Flight model gains. pitchChase is the lift-response coefficient in 1/m:
+// the rate at which the flight path follows the nose goes as
+// pitchChase * alpha * airspeed. It is calibrated so a full-rate
+// (15 deg/s) pull from the briefed 45 km/h stall speed crosses the
+// 14 deg buffet boundary within about 1.6 s, while hands-off cruise at
+// 54 km/h keeps a stable 1.6 deg angle of attack.
+export const GAINS = {
+  pitchChase: 0.084,
+  // Weathercock stability: how fast the nose yaws to follow the relative
+  // wind. High enough that a 60 deg bank at 15 m/s stays coordinated to
+  // within a few degrees of sideslip.
+  weathervane: 10,
+  // Extra auto-coordination yaw authority when stability assist is on.
+  assistYaw: 1.2,
+  // Assist holds angle of attack below this before it starts easing the
+  // elevator back, keeping the wing under the 14 deg buffet.
+  assistMaxAlphaRad: (13 * Math.PI) / 180,
 } as const;
