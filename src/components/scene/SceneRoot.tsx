@@ -1,37 +1,29 @@
 "use client";
 
-import { useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
 import * as THREE from "three";
-import { AIRSTRIP_ELEVATION, AIRSTRIP_X, AIRSTRIP_Z, SPAWN } from "@/lib/soar/constants";
 import { sunColor, sunDirection, sunIntensity } from "@/lib/soar/sun";
 import { useSimStore } from "@/store";
+import CameraRig from "./CameraRig";
 import Cumulus from "./Cumulus";
+import Sailplane from "./Sailplane";
 import Scatter from "./Scatter";
+import SimLoop from "./SimLoop";
 import SkyDome from "./SkyDome";
 import Terrain from "./Terrain";
+import VarioAudio from "./VarioAudio";
 
 /** Light sits far away; only its direction matters for a directional key. */
 const SUN_DISTANCE = 5200;
-
-// Observation position for the milestone render: behind and above the
-// spawn, aimed across the airstrip plateau at the range. M5 replaces this
-// with the four-mode camera rig.
-const VIEW_POSITION: [number, number, number] = [
-  SPAWN.x + 420,
-  SPAWN.y + 180,
-  SPAWN.z + 640,
-];
-const VIEW_TARGET: [number, number, number] = [
-  AIRSTRIP_X,
-  AIRSTRIP_ELEVATION + 40,
-  AIRSTRIP_Z,
-];
+/** Shadow map focuses on the glider, one 2048 px map (BRIEF.md section 4). */
+const SHADOW_RADIUS = 260;
 
 /**
  * Scene shell: amber height fog, shader sky, brief lighting driven by the
- * hour of day, the chunked range with its scatter, and the cumulus deck
- * that marks the thermals.
+ * hour of day, shadows focused on the glider, the chunked range with its
+ * scatter, the cumulus deck that marks thermals, the sailplane, the fixed
+ * sim loop, and the four-mode camera rig.
  */
 export default function SceneRoot() {
   return (
@@ -43,7 +35,10 @@ export default function SceneRoot() {
       <Terrain />
       <Scatter />
       <Cumulus />
-      <ObservationCamera />
+      <Sailplane />
+      <SimLoop />
+      <CameraRig />
+      <VarioAudio />
     </>
   );
 }
@@ -51,30 +46,57 @@ export default function SceneRoot() {
 /**
  * Warm key light from BRIEF.md section 2 (#FFC98A at 3.0 for the golden
  * default), re-derived from the time of day so the slider moves sun
- * position, light colour and intensity together.
+ * position, light colour and intensity together. One PCF 2048 shadow
+ * map, camera bounds centred on the glider.
  */
 function SunLight() {
+  const lightRef = useRef<THREE.DirectionalLight>(null);
+  const targetRef = useRef<THREE.Object3D>(null);
   const hourOfDay = useSimStore((state) => state.hourOfDay);
+
   const direction = sunDirection(hourOfDay);
   const colour = sunColor(hourOfDay);
   const intensity = sunIntensity(hourOfDay);
 
   const color = new THREE.Color();
   color.setRGB(colour.r, colour.g, colour.b, THREE.SRGBColorSpace);
-  const position: [number, number, number] = [
-    direction.x * SUN_DISTANCE,
-    direction.y * SUN_DISTANCE,
-    direction.z * SUN_DISTANCE,
-  ];
 
-  return <directionalLight color={color} intensity={intensity} position={position} />;
-}
+  useFrame(() => {
+    const light = lightRef.current;
+    const target = targetRef.current;
+    if (!light || !target) return;
+    const p = useSimStore.getState().flight?.position;
+    const cx = p?.x ?? 0;
+    const cy = p?.y ?? 0;
+    const cz = p?.z ?? 0;
+    target.position.set(cx, cy, cz);
+    light.position.set(
+      cx + direction.x * SUN_DISTANCE * 0.3,
+      cy + direction.y * SUN_DISTANCE * 0.3,
+      cz + direction.z * SUN_DISTANCE * 0.3,
+    );
+    light.target = target;
+  });
 
-function ObservationCamera() {
-  const camera = useThree((state) => state.camera);
-  useEffect(() => {
-    camera.position.set(...VIEW_POSITION);
-    camera.lookAt(...VIEW_TARGET);
-  }, [camera]);
-  return null;
+  return (
+    <>
+      <directionalLight
+        ref={lightRef}
+        color={color}
+        intensity={intensity}
+        position={[direction.x * SUN_DISTANCE, direction.y * SUN_DISTANCE, direction.z * SUN_DISTANCE]}
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={100}
+        shadow-camera-far={SUN_DISTANCE * 0.9}
+        shadow-camera-left={-SHADOW_RADIUS}
+        shadow-camera-right={SHADOW_RADIUS}
+        shadow-camera-top={SHADOW_RADIUS}
+        shadow-camera-bottom={-SHADOW_RADIUS}
+        shadow-bias={-0.0004}
+      />
+      <object3D ref={targetRef} />
+    </>
+  );
 }

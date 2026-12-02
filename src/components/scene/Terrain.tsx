@@ -72,6 +72,7 @@ function meshChunk(
   entry.geometry = geometry;
   if (!entry.mesh) {
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = true;
     // Geometry already sits in world space, so the transform never changes.
     mesh.matrixAutoUpdate = false;
     entry.mesh = mesh;

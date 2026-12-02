@@ -4,6 +4,8 @@ import { Canvas } from "@react-three/fiber";
 import { Component, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { SPAWN } from "@/lib/soar/constants";
+import KeyboardInput from "./flight/KeyboardInput";
+import Hud from "./hud/Hud";
 import LoadingOverlay from "./LoadingOverlay";
 import SceneRoot from "./scene/SceneRoot";
 import "./experience.css";
@@ -95,6 +97,9 @@ export default function Experience() {
               // Gentle golden-hour lift: keeps the amber key from clipping
               // while the CSS grade below adds the vignette.
               gl.toneMappingExposure = 1.06;
+              // BRIEF.md section 4: PCF shadows, one 2048 px map on the key.
+              gl.shadowMap.enabled = true;
+              gl.shadowMap.type = THREE.PCFShadowMap;
             }}
           >
             <SceneRoot />
@@ -102,6 +107,8 @@ export default function Experience() {
         </SceneBoundary>
       </div>
       <div className="experience__grade" aria-hidden="true" />
+      <KeyboardInput />
+      <Hud />
       <LoadingOverlay />
     </div>
   );
