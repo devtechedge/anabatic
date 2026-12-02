@@ -36,3 +36,5 @@ AGENTS.md
 # editors
 .vscode/
 .idea/
+
+.next-server.log
