@@ -1,15 +1,35 @@
-.experience-stub {
+.experience {
   position: fixed;
   inset: 0;
+}
+
+/* Stage gradient behind the transparent canvas: the horizon the fog
+   dissolves into until the M3 shader sky arrives. */
+.experience__stage {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #17395e 0%, #4a4657 58%, #f2a65a 100%);
+}
+
+/* Loading overlay: amber palette, real chunk counter (BRIEF.md section 9). */
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  background: linear-gradient(180deg, #17395e 0%, #4a4657 62%, #f2a65a 100%);
+  gap: 0.6rem;
+  background: linear-gradient(
+    180deg,
+    rgba(23, 57, 94, 0.94) 0%,
+    rgba(74, 70, 87, 0.94) 62%,
+    rgba(242, 166, 90, 0.94) 100%
+  );
 }
 
-.experience-stub__title {
+.loading__title {
   margin: 0;
   font-size: clamp(2rem, 6vw, 3.5rem);
   font-weight: 600;
@@ -18,10 +38,85 @@
   color: #e9eff5;
 }
 
-.experience-stub__hint {
+.loading__hint {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   color: #f4c69b;
+}
+
+.loading__count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #e9eff5;
+}
+
+.loading__bar {
+  width: min(18rem, 62vw);
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(233, 239, 245, 0.25);
+  overflow: hidden;
+}
+
+.loading__bar-fill {
+  display: block;
+  height: 100%;
+  background: #ff7a2f;
+  transition: width 0.2s ease-out;
+}
+
+/* No-WebGL2 poster and canvas failure card: dark glass, per section 2. */
+.poster,
+.failure {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+  background: linear-gradient(180deg, #17395e 0%, #4a4657 62%, #f2a65a 100%);
+}
+
+.poster__title,
+.failure__title {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: #e9eff5;
+}
+
+.poster__text,
+.failure__text {
+  margin: 0;
+  max-width: 34rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #f4c69b;
+}
+
+.failure__button {
+  min-height: 44px;
+  padding: 0 1.5rem;
+  border: 1px solid #ff7a2f;
+  border-radius: 6px;
+  background: rgba(10, 16, 24, 0.72);
+  color: #e9eff5;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.failure__button:hover {
+  background: rgba(255, 122, 47, 0.25);
 }
