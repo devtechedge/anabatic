@@ -30,6 +30,18 @@ export interface TerrainPalette {
 }
 
 /**
+ * BRIEF.md section 2 palette as linear-ish sRGB fractions: granite #6C6577,
+ * shadowed rock #4A4657, snow #F4F1F6, meadow #87925A. Shared by the chunk
+ * mesher and the scatter materials so terrain and props read as one range.
+ */
+export const TERRAIN_PALETTE: TerrainPalette = {
+  granite: { r: 0.424, g: 0.396, b: 0.467 },
+  rockDark: { r: 0.29, g: 0.275, b: 0.341 },
+  snow: { r: 0.957, g: 0.945, b: 0.965 },
+  meadow: { r: 0.529, g: 0.573, b: 0.353 },
+};
+
+/**
  * Height in metres above sea level at a world position. Deterministic in
  * (x, z, seed): the same triple always returns the same number, which is what
  * makes "New seed" a complete world regeneration rather than a repaint.
