@@ -80,6 +80,8 @@ function smoothAbove(y: number, edge: number, span: number): number {
 /**
  * Total updraft at a world position: the sum of every column, plus the
  * sun-facing slope bonus that lets a heated face trigger a trigger thermal.
+ * `timeS` is the simulation clock; columns slide downwind at 0.4x wind for
+ * as long as the run has been going (BRIEF.md section 5).
  */
 export function updraftMs(
   thermals: Thermal[],
@@ -87,8 +89,9 @@ export function updraftMs(
   windSurfaceMs: number,
   hourOfDay: number,
   seed: number,
+  timeS: number,
 ): number {
-  const drift = thermalDrift(windSurfaceMs, hourOfDay);
+  const drift = thermalDrift(windSurfaceMs, timeS);
   let rise = 0;
   for (const t of thermals) {
     rise += thermalRiseMs(t, pos, drift, hourOfDay);
@@ -97,13 +100,13 @@ export function updraftMs(
   return rise;
 }
 
-/** Columns drift downwind at 0.4x wind (BRIEF.md section 5). */
-export function thermalDrift(windSurfaceMs: number, hourOfDay: number): Vec3 {
+/** Columns drift downwind at 0.4x wind speed (BRIEF.md section 5). */
+export function thermalDrift(windSurfaceMs: number, timeS: number): Vec3 {
   const speed = windSurfaceMs * THERMALS.driftFactor;
   // Same bearing convention as wind.ts: 240 degrees FROM blows toward 60.
   const bearing = ((WIND.directionFromDeg + 180) * Math.PI) / 180;
-  const hoursAlive = clamp(hourOfDay - 6, 0, 12);
-  return v3(Math.sin(bearing) * speed * hoursAlive * 60, 0, -Math.cos(bearing) * speed * hoursAlive * 60);
+  const distance = speed * Math.max(timeS, 0);
+  return v3(Math.sin(bearing) * distance, 0, -Math.cos(bearing) * distance);
 }
 
 /**
@@ -114,8 +117,8 @@ export function slopeThermalBonus(pos: Vec3, hourOfDay: number, seed: number): n
   const scale = thermalTimeScale(hourOfDay);
   if (scale <= 0.36) return 0;
   const normal = terrainNormal(pos.x, pos.z, seed);
-  // Sun sits low in the west-south-west at golden hour.
-  const sunBearing = ((WIND.directionFromDeg + 90) * Math.PI) / 180;
+  // Golden-hour sun sits low in the west-south-west, near the wind quadrant.
+  const sunBearing = ((WIND.directionFromDeg + 7.5) * Math.PI) / 180;
   const sunDir = v3(Math.sin(sunBearing) * 0.96, 0.26, -Math.cos(sunBearing) * 0.96);
   const facing = Math.max(0, normal.x * sunDir.x + normal.y * sunDir.y + normal.z * sunDir.z);
   return facing * facing * 0.8 * scale;
@@ -168,7 +171,7 @@ export function airmassVector(
   const g2 = gustNoise(timeS + 13.7, GUST.rateHz);
   const g3 = gustNoise(timeS + 27.3, GUST.rateHz);
 
-  const thermal = updraftMs(thermals, pos, windSurfaceMs, hourOfDay, seed);
+  const thermal = updraftMs(thermals, pos, windSurfaceMs, hourOfDay, seed, timeS);
   const ridge = ridgeLiftMs(pos, windSurfaceMs, mean, seed);
 
   let rotor = 0;
