@@ -119,6 +119,12 @@ export function qInvRotate(q: Quat, v: Vec3): Vec3 {
   return qRotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, v);
 }
 
+/** Rodrigues rotation of v about a fixed axis by angle radians. */
+export function rotateAxisAngle(v: Vec3, axis: Vec3, angle: number): Vec3 {
+  if (Math.abs(angle) < 1e-12) return { x: v.x, y: v.y, z: v.z };
+  return qRotate(qFromAxisAngle(axis, angle), v);
+}
+
 export interface BodyAxes {
   forward: Vec3; // local -Z
   up: Vec3; // local +Y
